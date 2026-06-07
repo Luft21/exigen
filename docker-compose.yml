@@ -1,0 +1,54 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: exigen-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=exigen
+      - POSTGRES_PASSWORD=exigen1234
+      - POSTGRES_DB=exigen_db
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: always
+
+  exigen-smart-maintenance:
+    build:
+      context: ./exigen-smart-maintenance
+      dockerfile: Dockerfile
+    container_name: exigen-smart-maintenance
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./exigen-smart-maintenance/data:/app/data
+      - ./exigen-smart-maintenance/mlruns:/app/mlruns
+      - ./exigen-smart-maintenance/models:/app/models
+    environment:
+      - PORT=8000
+    restart: always
+
+  exigen-app:
+    build:
+      context: ./exigen-app
+      dockerfile: Dockerfile
+    container_name: exigen-app
+    ports:
+      - "3000:3000"
+    depends_on:
+      - postgres
+      - exigen-smart-maintenance
+    restart: always
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: cloudflared-tunnel
+    command: tunnel --no-autoupdate run --token eyJhIjoiYTFiYTFjMTZhN2RkNjM5MTRhYjQ0YzRlYTU2ODZkMTEiLCJ0IjoiZGJjNGMzYWItNWFlZS00NmIwLTk5ZmQtY2MxMjE0MmU4NWEwIiwicyI6Illqa3hOemt3T1RZdFlUUTRaQzAwT1dJMExUa3lOVE10TXpKa05qQTJaREUyWkdZMiJ9
+    depends_on:
+      - exigen-app
+    restart: always
+
+volumes:
+  pgdata:
+
