@@ -4,8 +4,6 @@ services:
   postgres:
     image: postgres:15-alpine
     container_name: exigen-postgres
-    ports:
-      - "5432:5432"
     environment:
       - POSTGRES_USER=exigen
       - POSTGRES_PASSWORD=exigen1234
@@ -34,8 +32,6 @@ services:
       context: ./exigen-app
       dockerfile: Dockerfile
     container_name: exigen-app
-    ports:
-      - "3000:3000"
     depends_on:
       - postgres
       - exigen-smart-maintenance
